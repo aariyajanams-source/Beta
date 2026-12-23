@@ -1,0 +1,13 @@
+$ beta bench --n 40 --seed 7
+tier    images  precision  recall   F1     mean error  tp/fp/fn        empty-colour images with a false hold
+easy    40      1.000      1.000    1.000  1.4   px    346/0/0        0 of 4
+medium  40      1.000      1.000    1.000  1.3   px    307/0/0        0 of 4
+hard    40      0.968      0.896    0.930  2.8   px    328/11/38      1 of 4
+synthetic drawn walls, not photographs; see README
+
+$ beta bench --n 40 --seed 7 --no-white-balance   (ablation)
+tier    images  precision  recall   F1     mean error  tp/fp/fn        empty-colour images with a false hold
+easy    40      1.000      1.000    1.000  1.4   px    346/0/0        0 of 4
+medium  40      1.000      1.000    1.000  1.3   px    307/0/0        0 of 4
+hard    40      0.931      0.817    0.870  2.9   px    299/22/67      1 of 4
+synthetic drawn walls, not photographs; see README

@@ -1,0 +1,163 @@
+registered two climbers (keys are shown once and stored hashed)
+
+== a non-owner cannot add problems
+{
+  "HTTP": 403,
+  "detail": "only the gym owner can set problems"
+}
+logged a session for alex
+logged a session for sam
+
+== alex: stats
+{
+  "sessions": 1,
+  "logs": 3,
+  "sends": 3,
+  "distinct_problems_sent": 3,
+  "hardest_send": "V4",
+  "flash_rate": 0.667,
+  "pyramid": {
+    "V4": 1,
+    "V3": 1,
+    "V1": 1
+  },
+  "by_grade": [
+    {
+      "grade": "V1",
+      "logs": 1,
+      "sends": 1,
+      "send_rate": 1.0,
+      "avg_attempts_to_send": 1.0
+    },
+    {
+      "grade": "V3",
+      "logs": 1,
+      "sends": 1,
+      "send_rate": 1.0,
+      "avg_attempts_to_send": 3.0
+    },
+    {
+      "grade": "V4",
+      "logs": 1,
+      "sends": 1,
+      "send_rate": 1.0,
+      "avg_attempts_to_send": 1.0
+    }
+  ],
+  "weekly": [
+    {
+      "week": "2026-W49",
+      "logs": 3,
+      "sends": 3,
+      "attempts": 5
+    }
+  ]
+}
+
+== leaderboard
+[
+  {
+    "rank": 1,
+    "user": "alex-23b3b6",
+    "points": 1240,
+    "sends": 3,
+    "flashes": 2,
+    "hardest": "V4"
+  },
+  {
+    "rank": 2,
+    "user": "sam-23b3b6",
+    "points": 600,
+    "sends": 2,
+    "flashes": 0,
+    "hardest": "V3"
+  }
+]
+
+== invalid grade is rejected
+{
+  "HTTP": 422,
+  "detail": [
+    {
+      "type": "value_error",
+      "loc": [
+        "body",
+        "grade"
+      ],
+      "msg": "Value error, grade must be between V0 and V17",
+      "input": "V99",
+      "ctx": {
+        "error": {}
+      }
+    }
+  ]
+}
+
+== photo analysis (synthetic wall, 10 red holds drawn, 10 found)
+{
+  "image": {
+    "width": 1000,
+    "height": 1400
+  },
+  "colour": "red",
+  "holds": [
+    {
+      "order": 1,
+      "x": 0.3129,
+      "y": 0.8696,
+      "area_frac": 0.00095,
+      "solidity": 1.0
+    },
+    {
+      "order": 2,
+      "x": 0.2488,
+      "y": 0.8031,
+      "area_frac": 0.00074,
+      "solidity": 1.0
+    },
+    {
+      "order": 3,
+      "x": 0.4015,
+      "y": 0.698,
+      "area_frac": 0.00084,
+      "solidity": 1.0
+    },
+    {
+      "...": "7 more"
+    }
+  ],
+  "features": {
+    "n_holds": 10,
+    "max_step_m": 0.8384,
+    "mean_step_m": 0.5397,
+    "height_span_m": 3.4337,
+    "lateral_spread_m": 0.3933,
+    "mean_hold_size_m": 0.1246,
+    "min_hold_size_m": 0.1034,
+    "wall_height_m": 4.5
+  },
+  "estimate": {
+    "grade": "V4",
+    "low": "V1",
+    "high": "V7",
+    "basis": "prior: hand-set weights, not fitted to data",
+    "validated": false,
+    "note": "Treat as a rough starting point only; train a LinearEstimator on routes graded in your gym."
+  },
+  "notes": [],
+  "colours_present": [
+    {
+      "colour": "red",
+      "blobs": 10
+    },
+    {
+      "colour": "orange",
+      "blobs": 9
+    },
+    {
+      "colour": "green",
+      "blobs": 5
+    }
+  ],
+  "scale_assumption": "wall_height_m=4.5 converts pixels to metres; it is your input, not measured"
+}
