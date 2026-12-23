@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beta: bouldering log and route finder</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg:#f6f5f1; --card:#fff; --ink:#1d1d1b; --mute:#6b6a64; --line:#dcdad2; --accent:#c4501b; --ok:#2d7a3e; --warn:#8a5a00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:14px 20px; border-bottom:1px solid var(--line); background:var(--card); display:flex; gap:16px; align-items:baseline; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:20px; letter-spacing:.5px; }
+  header span { color:var(--mute); }
+  main { max-width:1040px; margin:0 auto; padding:16px; display:grid; gap:16px; grid-template-columns:repeat(auto-fit, minmax(440px, 1fr)); }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  section.wide { grid-column:1 / -1; }
+  h2 { margin:0 0 10px; font-size:16px; }
+  label { display:block; font-size:13px; color:var(--mute); margin:8px 0 3px; }
+  input, select, button, textarea { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:7px; background:#fff; color:var(--ink); }
+  input[type=checkbox] { width:auto; }
+  button { background:var(--accent); color:#fff; border-color:var(--accent); cursor:pointer; }
+  button.ghost { background:#fff; color:var(--ink); border-color:var(--line); }
+  button:disabled { opacity:.5; cursor:default; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:end; }
+  .row > * { flex:1 1 120px; } .row > button { flex:0 0 auto; }
+  .msg { margin-top:8px; font-size:13px; min-height:18px; } .msg.err { color:#b3261e; } .msg.ok { color:var(--ok); }
+  table { width:100%; border-collapse:collapse; font-size:14px; } th, td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); }
+  th { color:var(--mute); font-weight:500; }
+  .bar { background:var(--accent); height:16px; border-radius:3px; min-width:2px; }
+  .pyr { display:grid; grid-template-columns:46px 1fr 32px; gap:4px 8px; align-items:center; font-size:13px; }
+  .banner { background:#fff6e0; border:1px solid #ecd9a3; color:var(--warn); border-radius:8px; padding:8px 10px; font-size:13px; margin:8px 0; }
+  #app:not(.hidden) { display:contents; }
+  .hidden { display:none; } img.overlay { max-width:100%; border-radius:8px; border:1px solid var(--line); margin-top:8px; }
+  .muted { color:var(--mute); font-size:13px; } code { background:#f0eee8; padding:1px 4px; border-radius:4px; }
+</style>
+</head>
+<body>
+<header><h1>BETA</h1><span>bouldering log and route finder</span><span id="who" class="muted"></span></header>
+<main>
+  <section id="auth" class="wide">
+    <h2>Sign in</h2>
+    <div class="row">
+      <div><label for="name">New account name</label><input id="name" maxlength="40" autocomplete="off"></div>
+      <button id="register">Create account</button>
+      <div><label for="key">Or paste your API key</label><input id="key" type="password" autocomplete="off"></div>
+      <button id="login" class="ghost">Use key</button>
+    </div>
+    <div id="auth-msg" class="msg"></div>
+    <div class="muted">Your key is stored in this browser only. It is shown once when you create the account.</div>
+  </section>
+
+  <div id="app" class="hidden">
+    <section>
+      <h2>Gyms</h2>
+      <div class="row"><div><label for="gym">Gym</label><select id="gym"></select></div>
+        <div><label for="newgym">New gym</label><input id="newgym" maxlength="60"></div><button id="addgym" class="ghost">Add</button></div>
+      <div id="owner" class="hidden">
+        <h2 style="margin-top:14px">Set a problem (gym owner)</h2>
+        <div class="row">
+          <div><label for="pname">Name</label><input id="pname" maxlength="60"></div>
+          <div><label for="pgrade">Grade</label><input id="pgrade" placeholder="V3" size="4"></div>
+          <div><label for="pcolour">Colour</label><input id="pcolour" maxlength="20"></div>
+          <button id="addproblem">Add</button>
+        </div>
+      </div>
+      <div id="gym-msg" class="msg"></div>
+    </section>
+
+    <section>
+      <h2>Log a session</h2>
+      <div class="row"><div><label for="sdate">Date</label><input id="sdate" type="date"></div>
+        <div><label for="snotes">Notes</label><input id="snotes" maxlength="500"></div><button id="startsession">Start</button></div>
+      <div id="session" class="hidden">
+        <p class="muted" id="session-title"></p>
+        <div class="row">
+          <div><label for="lproblem">Gym problem</label><select id="lproblem"></select></div>
+          <div><label for="lgrade">or grade</label><input id="lgrade" placeholder="V3" size="4"></div>
+          <div><label for="lattempts">Attempts</label><input id="lattempts" type="number" min="1" max="200" value="1"></div>
+          <div><label for="lsent">Sent</label><input id="lsent" type="checkbox" checked></div>
+          <button id="addlog">Log</button>
+        </div>
+        <table><tbody id="logs"></tbody></table>
+      </div>
+      <div id="session-msg" class="msg"></div>
+    </section>
+
+    <section>
+      <h2>Your progress</h2>
+      <div id="totals" class="muted"></div>
+      <div id="pyramid" class="pyr"></div>
+    </section>
+
+    <section>
+      <h2>Leaderboard</h2>
+      <table><thead><tr><th>#</th><th>Climber</th><th>Points</th><th>Sends</th><th>Hardest</th></tr></thead><tbody id="board"></tbody></table>
+      <div class="muted">100 points per grade step (V0 = 100), +20% for a flash. Each gym problem counts once.</div>
+    </section>
+
+    <section class="wide">
+      <h2>Route finder</h2>
+      <div class="banner">Experimental. Finds holds of one colour in a wall photo with classical computer vision. The grade is a hand-set prior,
+        <b>not validated</b> against real grades. It has not been tested on real gym photos.</div>
+      <div class="row">
+        <div><label for="photo">Photo (PNG or JPEG)</label><input id="photo" type="file" accept="image/png,image/jpeg"></div>
+        <div><label for="colour">Route colour</label>
+          <select id="colour"><option>red</option><option>orange</option><option>yellow</option><option>green</option><option>blue</option><option>purple</option><option>pink</option></select></div>
+        <div><label for="wallh">Visible wall height (m)</label><input id="wallh" type="number" step="0.1" min="0.5" max="20" value="4.5"></div>
+        <button id="analyze">Analyze</button>
+      </div>
+      <div id="analysis"></div>
+    </section>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} }, del(k){ try { localStorage.removeItem(k); } catch {} } };
+let apiKey = store.get("beta_key"), me = null, gyms = [], sessionId = null;
+
+function el(tag, props = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) { if (k === "class") n.className = v; else n[k] = v; }
+  for (const c of kids) n.append(c);
+  return n;
+}
+function say(id, text, kind) { const m = $(id); m.textContent = text || ""; m.className = "msg" + (kind ? " " + kind : ""); }
+async function api(path, opts = {}) {
+  const headers = Object.assign({}, opts.headers || {}); if (apiKey) headers["X-API-Key"] = apiKey;
+  const res = await fetch(path, Object.assign({}, opts, { headers }));
+  if (res.status === 204) return null;
+  const isJson = (res.headers.get("content-type") || "").includes("json");
+  const body = isJson ? await res.json() : await res.blob();
+  if (!res.ok) {
+    let d = isJson ? body.detail : res.statusText;
+    if (Array.isArray(d)) d = d.map((e) => (e.loc ? e.loc.slice(1).join(".") + ": " : "") + e.msg.replace(/^Value error, /, "")).join("; ");
+    throw new Error(d || res.statusText);
+  }
+  return body;
+}
+const post = (p, data) => api(p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+
+async function enter() {
+  try { me = await api("/api/me"); } catch (e) { store.del("beta_key"); apiKey = null; say("auth-msg", e.message, "err"); return; }
+  $("who").textContent = "signed in as " + me.name;
+  $("auth").classList.add("hidden"); $("app").classList.remove("hidden");
+  $("sdate").value = new Date().toISOString().slice(0, 10);
+  await loadGyms(); await refreshStats();
+}
+$("register").onclick = async () => {
+  try {
+    const r = await post("/api/users", { name: $("name").value });
+    apiKey = r.api_key; store.set("beta_key", apiKey);
+    say("auth-msg", "Account created. Your key (copy it somewhere safe): " + r.api_key, "ok");
+    await enter();
+  } catch (e) { say("auth-msg", e.message, "err"); }
+};
+$("login").onclick = async () => { apiKey = $("key").value.trim(); store.set("beta_key", apiKey); await enter(); };
+
+async function loadGyms(select) {
+  gyms = await api("/api/gyms");
+  const g = $("gym"); g.replaceChildren(...gyms.map((x) => el("option", { value: x.id, textContent: x.name })));
+  if (select) g.value = select;
+  await onGym();
+}
+async function onGym() {
+  const gym = gyms.find((x) => String(x.id) === $("gym").value);
+  $("owner").classList.toggle("hidden", !(gym && gym.is_owner));
+  const sel = $("lproblem"); sel.replaceChildren(el("option", { value: "", textContent: "(free entry)" }));
+  if (!gym) { $("board").replaceChildren(); return; }
+  const problems = await api(`/api/gyms/${gym.id}/problems`);
+  for (const p of problems) sel.append(el("option", { value: p.id, textContent: `${p.grade} ${p.name}${p.colour ? " (" + p.colour + ")" : ""}` }));
+  const rows = await api(`/api/gyms/${gym.id}/leaderboard`);
+  $("board").replaceChildren(...rows.map((r) => el("tr", {}, el("td", { textContent: r.rank }), el("td", { textContent: r.user }),
+    el("td", { textContent: r.points }), el("td", { textContent: r.sends }), el("td", { textContent: r.hardest }))));
+}
+$("gym").onchange = onGym;
+$("addgym").onclick = async () => {
+  try { const g = await post("/api/gyms", { name: $("newgym").value }); $("newgym").value = ""; say("gym-msg", "Gym created.", "ok"); await loadGyms(g.id); }
+  catch (e) { say("gym-msg", e.message, "err"); }
+};
+$("addproblem").onclick = async () => {
+  try {
+    await post(`/api/gyms/${$("gym").value}/problems`, { name: $("pname").value, grade: $("pgrade").value, colour: $("pcolour").value });
+    $("pname").value = ""; say("gym-msg", "Problem added.", "ok"); await onGym();
+  } catch (e) { say("gym-msg", e.message, "err"); }
+};
+
+$("startsession").onclick = async () => {
+  try {
+    const s = await post("/api/sessions", { gym_id: Number($("gym").value), date: $("sdate").value || null, notes: $("snotes").value });
+    sessionId = s.id; $("session").classList.remove("hidden");
+    $("session-title").textContent = `Session ${s.id} on ${s.date}`; say("session-msg", ""); await renderLogs();
+  } catch (e) { say("session-msg", e.message, "err"); }
+};
+$("addlog").onclick = async () => {
+  const body = { attempts: Number($("lattempts").value), sent: $("lsent").checked };
+  if ($("lproblem").value) body.problem_id = Number($("lproblem").value); else body.grade = $("lgrade").value;
+  try { await post(`/api/sessions/${sessionId}/logs`, body); say("session-msg", ""); await renderLogs(); await refreshStats(); await onGym(); }
+  catch (e) { say("session-msg", e.message, "err"); }
+};
+async function renderLogs() {
+  const s = await api(`/api/sessions/${sessionId}`);
+  $("logs").replaceChildren(...s.logs.map((l) => {
+    const del = el("button", { class: "ghost", textContent: "x", title: "delete" });
+    del.onclick = async () => { await api(`/api/logs/${l.id}`, { method: "DELETE" }); await renderLogs(); await refreshStats(); await onGym(); };
+    return el("tr", {}, el("td", { textContent: l.grade }), el("td", { textContent: l.label || "-" }), el("td", { textContent: l.attempts + (l.attempts === 1 ? " try" : " tries") }),
+      el("td", { textContent: l.sent ? (l.attempts === 1 ? "flash" : "sent") : "not sent" }), el("td", {}, del));
+  }));
+}
+async function refreshStats() {
+  const s = await api("/api/stats");
+  $("totals").textContent = `${s.sessions} sessions, ${s.logs} logs, ${s.sends} sends, ${s.distinct_problems_sent} distinct problems` +
+    (s.hardest_send ? `, hardest ${s.hardest_send}` : "") + (s.flash_rate !== null ? `, flash rate ${Math.round(s.flash_rate * 100)}%` : "");
+  const max = Math.max(1, ...Object.values(s.pyramid));
+  const cells = [];
+  for (const [g, n] of Object.entries(s.pyramid)) {
+    const bar = el("div", { class: "bar" }); bar.style.width = (100 * n / max) + "%";
+    cells.push(el("div", { textContent: g }), bar, el("div", { textContent: n }));
+  }
+  $("pyramid").replaceChildren(...cells);
+}
+
+$("analyze").onclick = async () => {
+  const f = $("photo").files[0]; const out = $("analysis");
+  if (!f) { out.replaceChildren(el("div", { class: "msg err", textContent: "Choose a photo first." })); return; }
+  const fd = () => { const d = new FormData(); d.append("file", f); d.append("colour", $("colour").value); return d; };
+  out.replaceChildren(el("div", { class: "muted", textContent: "Analyzing..." }));
+  try {
+    const d = fd(); d.append("wall_height_m", $("wallh").value);
+    const [r, blob] = await Promise.all([api("/api/analyze", { method: "POST", body: d }), api("/api/analyze/overlay", { method: "POST", body: fd() })]);
+    const kids = [el("p", { textContent: `${r.holds.length} ${r.colour} holds found.` + (r.colours_present.length ? " Colours that look like routes: " + r.colours_present.map((c) => `${c.colour} (${c.blobs})`).join(", ") + "." : "") })];
+    if (r.estimate) kids.push(el("p", { textContent: `Estimate: ${r.estimate.grade} (range ${r.estimate.low} to ${r.estimate.high}). ${r.estimate.basis}. Validated: ${r.estimate.validated ? "yes" : "no"}.` }));
+    for (const n of r.notes) kids.push(el("p", { class: "msg err", textContent: n }));
+    kids.push(el("p", { class: "muted", textContent: r.scale_assumption }));
+    const img = el("img", { class: "overlay", alt: "wall photo with detected holds numbered from the bottom" }); img.src = URL.createObjectURL(blob);
+    kids.push(img); out.replaceChildren(...kids);
+  } catch (e) { out.replaceChildren(el("div", { class: "msg err", textContent: e.message })); }
+};
+
+if (apiKey) enter();
+</script>
+</body>
+</html>
